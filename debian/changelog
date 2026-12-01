@@ -1,3 +1,10 @@
+openssh-cable-plugin (0.1.0-3) unstable; urgency=medium
+
+  * Include the project license, third-party notices and user guide.
+  * Distribute the corresponding source alongside CI packages.
+
+ -- Denys Fedoryshchenko <denys.f@collabora.com>  Wed, 02 Dec 2026 01:00:00 +0200
+
 openssh-cable-plugin (0.1.0-2) unstable; urgency=medium
 
   * Select the OpenSSH provider ABI at runtime.

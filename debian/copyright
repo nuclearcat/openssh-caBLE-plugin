@@ -1,0 +1,27 @@
+The original openssh-caBLE-plugin code and documentation are copyright 2026
+openssh-caBLE-plugin contributors and licensed under the Apache License,
+Version 2.0. A copy is provided in LICENSE in the source tree and at
+/usr/share/common-licenses/Apache-2.0 on Debian and Ubuntu.
+
+The ssh-phone-transport executable incorporates pxp, distributed under the
+GNU Lesser General Public License, version 2.1 or later. The full library
+license is included in third-party-licenses.tar.gz (pxp-0.1.0/COPYING).
+The archive also contains license and notice files from the vendored crates.
+Each package artifact is accompanied by the corresponding buildable source,
+including the locked dependencies. See README.md for build instructions.
+
+The provider ABI declarations correspond to OpenSSH's sk-api.h:
+
+Copyright (c) 2019 Google LLC
+
+Permission to use, copy, modify, and distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.

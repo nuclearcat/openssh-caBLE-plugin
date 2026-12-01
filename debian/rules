@@ -21,3 +21,8 @@ override_dh_auto_test:
 override_dh_clean:
 	# Cargo verifies crate files, including Cargo.toml.orig, against their checksums.
 	dh_clean -Xvendor/
+
+override_dh_installdocs:
+	dh_installdocs
+	cd vendor && find . -type f \( -iname 'license*' -o -iname 'licence*' -o -iname 'copying*' -o -iname 'notice*' -o -iname 'copyright*' \) -print0 | \
+	  LC_ALL=C sort -z | tar --null -T - -czf "$(CURDIR)/debian/openssh-cable-plugin/usr/share/doc/openssh-cable-plugin/third-party-licenses.tar.gz"

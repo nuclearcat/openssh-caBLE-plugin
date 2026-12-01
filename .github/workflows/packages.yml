@@ -1,0 +1,42 @@
+name: Build and test packages
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: ${{ matrix.target }} / amd64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - debian-bookworm
+          - debian-trixie
+          - ubuntu-22.04
+          - ubuntu-24.04
+          - ubuntu-26.04
+          - ubuntu-26.10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build package and run OpenSSH enrollment and signing tests
+        run: ./build.sh "${{ matrix.target }}"
+      - name: Check deliverables
+        working-directory: dist/${{ matrix.target }}
+        run: |
+          dpkg-deb --info ./openssh-cable-plugin_*_amd64.deb
+          tar -tzf openssh-cable-plugin-source.tar.gz openssh-cable-plugin/LICENSE
+      - name: Upload package and corresponding source
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: ${{ matrix.target }}-amd64
+          path: |
+            dist/${{ matrix.target }}/*.deb
+            dist/${{ matrix.target }}/openssh-cable-plugin-source.tar.gz
+          if-no-files-found: error
+          compression-level: 0

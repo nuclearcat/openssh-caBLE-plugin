@@ -17,7 +17,10 @@ COPY . .
 ARG TARGET
 RUN --network=none suffix=$(printf %s "$TARGET" | tr -d -) \
     && sed -i "1s/) /~${suffix}) /" debian/changelog \
+    && mkdir /out \
+    && tar -czf /out/openssh-cable-plugin-source.tar.gz --transform='flags=r;s,^,openssh-cable-plugin/,' \
+        Cargo.toml Cargo.lock src examples tests transport vendor debian Dockerfile Makefile build.sh README.md LICENSE \
     && DEB_BUILD_PROFILES=pkg.openssh-cable-plugin.external-rust DEB_BUILD_OPTIONS=noautodbgsym dpkg-buildpackage -us -uc -b \
-    && mkdir /out && cp ../openssh-cable-plugin_*.deb /out/
+    && cp ../openssh-cable-plugin_*.deb /out/
 FROM scratch AS package
 COPY --from=builder /out/ /
