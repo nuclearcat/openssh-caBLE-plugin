@@ -1,0 +1,18 @@
+[package]
+name = "ssh-phone"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+libc = "0.2"
+p256 = "0.13"
+serde_cbor_2 = "0.13"
+sha2 = "0.10"
+
+[features]
+openssh-8-9 = []

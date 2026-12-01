@@ -1,0 +1,8 @@
+/target/
+/transport/target/
+/dist/
+/debian/.debhelper/
+/debian/openssh-cable-plugin/
+/debian/*.log
+/debian/*.substvars
+/debian/files

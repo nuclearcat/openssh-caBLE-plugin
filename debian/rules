@@ -1,0 +1,9 @@
+#!/usr/bin/make -f
+%:
+	dh $@ --buildsystem=makefile
+
+override_dh_auto_install:
+	$(MAKE) install PREFIX=/usr DESTDIR="$(CURDIR)/debian/openssh-cable-plugin"
+
+override_dh_auto_test:
+	$(MAKE) check

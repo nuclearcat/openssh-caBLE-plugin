@@ -1,0 +1,15 @@
+Source: openssh-cable-plugin
+Section: net
+Priority: optional
+Maintainer: Denys Fedoryshchenko <denys.f@collabora.com>
+Build-Depends: debhelper-compat (= 13), pkg-config, libdbus-1-dev, openssh-client
+Standards-Version: 4.6.2
+Rules-Requires-Root: no
+
+Package: openssh-cable-plugin
+Architecture: linux-any
+Depends: ${shlibs:Depends}, ${misc:Depends}, openssh-client, bluez, ca-certificates
+Description: Phone-backed security keys for OpenSSH clients
+ Enroll and use ECDSA security keys on a nearby phone with the OpenSSH
+ security-key provider interface. The client displays a terminal QR code
+ and uses Bluetooth proximity and a network tunnel to reach the phone.
