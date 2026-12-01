@@ -28,8 +28,11 @@ fn main() {
     let reply = match input[0] {
         1 => {
             assert_eq!(field(field(&body, 2.into()), text("id")), &text("ssh:"));
-            assert_eq!(field(&body, 7.into()), &map([(text("rk"), true.into())]));
-            data.extend_from_slice(&[0x41, 0, 0, 0, 0]);
+            assert_eq!(
+                field(&body, 7.into()),
+                &map([(text("rk"), true.into()), (text("uv"), true.into())])
+            );
+            data.extend_from_slice(&[0x45, 0, 0, 0, 0]);
             data.extend_from_slice(&[0; 16]);
             data.extend_from_slice(b"\x00\x07test-id");
             let point = key.verifying_key().to_encoded_point(false);
@@ -53,7 +56,11 @@ fn main() {
                 panic!("missing allowList")
             };
             assert_eq!(field(&allowed[0], text("id")), &id);
-            data.extend_from_slice(&[1, 0, 0, 0, 1]);
+            assert_eq!(
+                field(&body, 5.into()),
+                &map([(text("up"), true.into()), (text("uv"), true.into())])
+            );
+            data.extend_from_slice(&[5, 0, 0, 0, 1]);
             let Value::Bytes(hash) = field(&body, 2.into()) else {
                 panic!("missing hash")
             };

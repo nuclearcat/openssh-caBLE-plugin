@@ -98,7 +98,17 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         let mut cmd = Command::new("ssh-keygen");
         cmd.arg("-w")
             .arg(provider)
-            .args(["-t", "ecdsa-sk", "-O", "resident", "-f"])
+            // The phone verifies the user for every signature, and the key
+            // records that requirement so servers can enforce it.
+            .args([
+                "-t",
+                "ecdsa-sk",
+                "-O",
+                "resident",
+                "-O",
+                "verify-required",
+                "-f",
+            ])
             .arg(identity);
         cmd
     } else {

@@ -45,6 +45,12 @@ ssh-phone enroll
 ssh-copy-id -i ~/.ssh/id_ecdsa_sk_phone.pub user@host
 ```
 
+The key is created as `verify-required`, so your phone checks your fingerprint, face, or screen lock for every signature. To make the server reject any signature made without that check, put `verify-required` in front of the key’s line in `~/.ssh/authorized_keys` on the server:
+
+```text
+verify-required sk-ecdsa-sha2-nistp256@openssh.com AAAA...
+```
+
 **3. Sign in.** Scan the fresh QR code and approve the signing request:
 
 ```sh
@@ -60,6 +66,7 @@ Keep `~/.ssh/id_ecdsa_sk_phone`. OpenSSH needs the credential handle inside it f
 | `agent refused operation` with plain `ssh` | Try `ssh-phone connect user@host`. It selects the phone provider and bypasses the SSH agent for this connection. |
 | `Permission denied (publickey)` before a QR appears | Check that the matching `.pub` key is authorized for that user on that server. |
 | The phone stays on “Connecting” | Check Bluetooth on both devices, BlueZ on the computer, and network access on both. Start a fresh attempt and scan its new code. |
+| OpenSSH asks `Enter PIN for authenticator` or `Enter PIN for ECDSA-SK key` | Press Enter. Older clients such as OpenSSH 8.9 on Ubuntu 22.04 always ask for a PIN with `verify-required` keys. The phone does the verification, so the PIN is unused. |
 | An IDE or scheduled job cannot display the QR | Run the command from a local terminal with a controlling TTY. |
 
 ## How it works

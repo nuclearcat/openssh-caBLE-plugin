@@ -35,7 +35,7 @@ for operation in enroll 'connect localhost'; do
         grep -F 'choose another SSH_PHONE_IDENTITY' "$tmp/error" >/dev/null
     done
 done
-ssh-keygen -q -w "$provider" -t ecdsa-sk -O resident -N '' -f "$tmp/identity"
+ssh-keygen -q -w "$provider" -t ecdsa-sk -O resident -O verify-required -N '' -f "$tmp/identity"
 echo 'OpenSSH phone provider integration test' > "$tmp/message"
 ssh-keygen -Y sign -w "$provider" -f "$tmp/identity" -n test "$tmp/message"
 { printf 'tester '; cat "$tmp/identity.pub"; } > "$tmp/allowed"
