@@ -15,4 +15,4 @@ serde_cbor_2 = "0.13"
 sha2 = "0.10"
 
 [features]
-openssh-8-9 = []
+abi9 = []

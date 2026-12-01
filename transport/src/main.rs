@@ -16,8 +16,7 @@ impl UpdateSink for Progress {
     }
 }
 
-async fn exchange(device: PxpQrCodeDevice, request: Vec<u8>) -> Result<Vec<u8>, Error> {
-    let mut tunnel = pxp::connect(device, Progress);
+async fn exchange(tunnel: &mut pxp::TunnelHandle, request: Vec<u8>) -> Result<Vec<u8>, Error> {
     tunnel.wait_for_connection().await?;
     tunnel
         .ctap_sender
@@ -29,7 +28,6 @@ async fn exchange(device: PxpQrCodeDevice, request: Vec<u8>) -> Result<Vec<u8>, 
         .recv()
         .await
         .ok_or("phone disconnected before response")?;
-    tunnel.close().await;
     Ok(response)
 }
 
@@ -48,7 +46,8 @@ async fn main() -> Result<(), Error> {
     };
     let device = PxpQrCodeDevice::new_transient(hint, PxpTransports::CloudAssistedOnly)?;
     let qr = QrCode::with_error_correction_level(device.qr_code.to_string(), EcLevel::L)?;
-    let mut tty = OpenOptions::new().write(true).open("/dev/tty")?;
+    let mut tty = OpenOptions::new().write(true).open("/dev/tty")
+        .map_err(|e| format!("open /dev/tty: {e}; run SSH in a local interactive terminal to scan the phone QR code"))?;
     writeln!(
         tty,
         "Scan with your nearby phone:\n\x1b[30;107m{}\x1b[0m",
@@ -56,12 +55,20 @@ async fn main() -> Result<(), Error> {
     )?;
     tty.flush()?;
 
-    let response = tokio::time::timeout(Duration::from_secs(180), exchange(device, request))
+    let mut tunnel = pxp::connect(device, Progress);
+    let response = tokio::time::timeout(Duration::from_secs(180), exchange(&mut tunnel, request))
         .await
         .map_err(|_| "timed out waiting for the phone")??;
     if response.is_empty() || response.len() > 65536 {
         return Err("invalid CTAP response length".into());
     }
-    io::stdout().lock().write_all(&response)?;
+    {
+        let mut out = io::stdout().lock();
+        out.write_all(&response)?;
+        out.flush()?;
+    }
+    // pxp bounds graceful shutdown to three seconds. A completed CTAP
+    // response survives even if shutdown crosses the exchange deadline.
+    tunnel.close().await;
     Ok(())
 }

@@ -5,7 +5,9 @@ use ctap::Error;
 use libc::{c_char, c_int, c_void};
 use serde_cbor_2::Value;
 use std::ffi::{CStr, OsStr};
-use std::io::{Read, Write};
+use std::fs::File;
+use std::io::{Read, Seek, Write};
+use std::os::fd::FromRawFd;
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -124,13 +126,21 @@ fn exchange(request: &[u8]) -> Result<Value, Error> {
         }
         Path::new(OsStr::from_bytes(CStr::from_ptr(name).to_bytes())).canonicalize()?
     };
-    let mut child = Command::new(path.with_file_name("ssh-phone-transport"))
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()?;
-    let written = child.stdin.take().unwrap().write_all(request);
-    let result = child.wait_with_output()?;
-    written?;
+    // Stage the complete request in anonymous memory before starting the
+    // helper. Its exit cannot cause SIGPIPE in the calling OpenSSH process.
+    let fd = unsafe { libc::memfd_create(c"ssh-phone-request".as_ptr(), libc::MFD_CLOEXEC) };
+    if fd < 0 {
+        return Err(std::io::Error::last_os_error().into());
+    }
+    let mut input = unsafe { File::from_raw_fd(fd) };
+    input.write_all(request)?;
+    input.rewind()?;
+    let transport = path.with_file_name("ssh-phone-transport");
+    let result = Command::new(&transport)
+        .stdin(Stdio::from(input))
+        .stderr(Stdio::inherit())
+        .output()
+        .map_err(|e| format!("cannot run {}: {e}", transport.display()))?;
     if !result.status.success() {
         return Err(format!("phone transport exited with {}", result.status).into());
     }
@@ -167,7 +177,7 @@ unsafe fn respond<T>(output: *mut *mut T, operation: impl FnOnce() -> Result<T, 
 
 #[no_mangle]
 pub extern "C" fn sk_api_version() -> u32 {
-    if cfg!(feature = "openssh-8-9") {
+    if cfg!(feature = "abi9") {
         0x00090000
     } else {
         0x000a0000

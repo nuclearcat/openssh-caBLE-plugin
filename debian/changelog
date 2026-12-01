@@ -1,3 +1,10 @@
+openssh-cable-plugin (0.1.0-2) unstable; urgency=medium
+
+  * Select the OpenSSH provider ABI at runtime.
+  * Fix identity handling, transport diagnostics and offline package builds.
+
+ -- Denys Fedoryshchenko <denys.f@collabora.com>  Wed, 02 Dec 2026 00:00:00 +0200
+
 openssh-cable-plugin (0.1.0-1) unstable; urgency=medium
 
   * Initial release of the Rust phone security-key provider.

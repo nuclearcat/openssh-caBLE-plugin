@@ -9,11 +9,15 @@ COPY --from=toolchain /usr/local/rustup /usr/local/rustup
 COPY --from=toolchain /usr/local/cargo/bin /usr/local/cargo/bin
 ENV RUSTUP_HOME=/usr/local/rustup CARGO_HOME=/usr/local/cargo PATH=/usr/local/cargo/bin:$PATH
 WORKDIR /build/source
+COPY Cargo.toml Cargo.lock Makefile ./
+COPY src ./src
+COPY transport ./transport
+RUN make vendor
 COPY . .
 ARG TARGET
-RUN suffix=$(printf %s "$TARGET" | tr -d -) \
+RUN --network=none suffix=$(printf %s "$TARGET" | tr -d -) \
     && sed -i "1s/) /~${suffix}) /" debian/changelog \
-    && DEB_BUILD_OPTIONS=noautodbgsym dpkg-buildpackage -us -uc -b \
+    && DEB_BUILD_PROFILES=pkg.openssh-cable-plugin.external-rust DEB_BUILD_OPTIONS=noautodbgsym dpkg-buildpackage -us -uc -b \
     && mkdir /out && cp ../openssh-cable-plugin_*.deb /out/
 FROM scratch AS package
 COPY --from=builder /out/ /

@@ -1,25 +1,29 @@
 PREFIX ?= /usr/local
 CARGO_TARGET_DIR ?= $(CURDIR)/target
 export CARGO_TARGET_DIR
+CARGO ?= cargo
+# Keep the v9 build separate so Cargo never overwrites the v10 shared object.
+ABI9_DIR = $(CARGO_TARGET_DIR)/abi9
 
-# Ubuntu 22.04 uses version 9 of the provider ABI. The enrollment and
-# signature structures and functions used here have the same layout in v10.
-ifneq (,$(filter OpenSSH_8.9%,$(shell ssh -V 2>&1)))
-PROVIDER_FLAGS := --features openssh-8-9
-endif
-
-.PHONY: all check install
+.PHONY: all check install vendor
 all:
-	cargo build --locked --release $(PROVIDER_FLAGS)
-	cargo build --locked --release --manifest-path transport/Cargo.toml
+	$(CARGO) build --locked --release
+	$(CARGO) build --locked --release --lib --features abi9 --target-dir "$(ABI9_DIR)"
+	$(CARGO) build --locked --release --manifest-path transport/Cargo.toml
 
 check:
-	cargo test --locked $(PROVIDER_FLAGS)
-	cargo build --locked $(PROVIDER_FLAGS) --lib --bins --example test-authenticator
-	tests/openssh.sh "$(CARGO_TARGET_DIR)/debug"
-	cargo test --locked --manifest-path transport/Cargo.toml
+	$(CARGO) test --locked
+	$(CARGO) build --locked --lib --bins --example test-authenticator
+	$(CARGO) build --locked --lib --features abi9 --target-dir "$(ABI9_DIR)"
+	tests/openssh.sh "$(CARGO_TARGET_DIR)/debug" "$(ABI9_DIR)/debug"
+	$(CARGO) test --locked --manifest-path transport/Cargo.toml
+
+vendor:
+	cargo vendor --locked --versioned-dirs --sync transport/Cargo.toml vendor
 
 install: all
 	install -D -m 0755 "$(CARGO_TARGET_DIR)/release/ssh-phone" "$(DESTDIR)$(PREFIX)/bin/ssh-phone"
-	install -D -m 0644 "$(CARGO_TARGET_DIR)/release/libssh_phone.so" "$(DESTDIR)$(PREFIX)/lib/openssh/ssh-phone/libssh_phone.so"
+	install -D -m 0644 "$(CARGO_TARGET_DIR)/release/libssh_phone.so" "$(DESTDIR)$(PREFIX)/lib/openssh/ssh-phone/libssh_phone_abi10.so"
+	install -m 0644 "$(ABI9_DIR)/release/libssh_phone.so" "$(DESTDIR)$(PREFIX)/lib/openssh/ssh-phone/libssh_phone_abi9.so"
 	install -m 0755 "$(CARGO_TARGET_DIR)/release/ssh-phone-transport" "$(DESTDIR)$(PREFIX)/lib/openssh/ssh-phone/ssh-phone-transport"
+	provider=$$("$(DESTDIR)$(PREFIX)/bin/ssh-phone" provider) && ln -sfn "$${provider##*/}" "$(DESTDIR)$(PREFIX)/lib/openssh/ssh-phone/libssh_phone.so"

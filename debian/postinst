@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+# Keep existing direct SecurityKeyProvider configuration working after an
+# openssh-client upgrade. The CLI independently selects the ABI at runtime.
+case "$1" in
+    configure|triggered)
+        provider=$(PATH=/usr/bin:/bin /usr/bin/ssh-phone provider)
+        ln -sfn "${provider##*/}" /usr/lib/openssh/ssh-phone/libssh_phone.so
+        ;;
+esac
+#DEBHELPER#

@@ -23,6 +23,20 @@ sudo apt install ./dist/debian-trixie/openssh-cable-plugin_*.deb
 | Debian stable and LTS | `debian-trixie`, `debian-bookworm` |
 | Ubuntu in standard support | `ubuntu-22.04`, `ubuntu-24.04`, `ubuntu-26.04`, `ubuntu-26.10` |
 
+For a native binary package, install the build dependencies from
+`debian/control` (including Cargo and rustc 1.89 or newer). Prepare the
+locked dependencies once while online, then build as your normal user:
+
+```sh
+make vendor
+dpkg-buildpackage -us -uc -b
+```
+
+Include the generated `vendor/` directory when preparing an offline source
+tree. The Debian build uses these sources for both Rust manifests. On releases
+with an older distro compiler, use a suitable rustup toolchain and run
+`dpkg-buildpackage -Ppkg.openssh-cable-plugin.external-rust -us -uc -b`.
+
 ## Build from source
 
 Install a Rust toolchain (1.95 is used for packages), make, a C compiler,
@@ -50,14 +64,15 @@ ssh-phone connect user@host
 Scan the QR code and approve the request on the phone. Each enrollment
 creates a new credential. Keep the local identity file as well as the public
 key. OpenSSH uses the credential handle in the identity file when signing.
-Set `SSH_PHONE_IDENTITY` to select a different identity file. Resident key
+Set `SSH_PHONE_IDENTITY` to select a different identity file. Paths containing
+`%` or `${` are rejected because OpenSSH expands them when loading identities. Resident key
 enumeration with `ssh-add -K` is currently unsupported.
 
 The CLI runs the installed `ssh-keygen` and `ssh`. To use the packaged
 provider directly, for example:
 
 ```sh
-provider=/usr/lib/openssh/ssh-phone/libssh_phone.so
+provider=$(ssh-phone provider)
 ssh-keygen -w "$provider" -t ecdsa-sk -O resident -f ~/.ssh/id_ecdsa_sk_phone
 ssh -o "SecurityKeyProvider=$provider" -o IdentityAgent=none -o IdentitiesOnly=yes -i ~/.ssh/id_ecdsa_sk_phone user@host
 ```

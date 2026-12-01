@@ -1,9 +1,23 @@
 #!/usr/bin/make -f
+# Capture rustup's locations before debhelper redirects HOME for child builds.
+export RUSTUP_HOME := $(or $(RUSTUP_HOME),$(HOME)/.rustup)
+export CARGO_HOME := $(or $(CARGO_HOME),$(HOME)/.cargo)
+export CARGO_NET_OFFLINE := true
+export CARGO := cargo --config debian/cargo-vendor.toml
+
 %:
 	dh $@ --buildsystem=makefile
+
+override_dh_auto_build:
+	@test -d vendor || { echo 'Prepare locked Cargo sources with make vendor before dpkg-buildpackage.' >&2; exit 1; }
+	$(MAKE) all
 
 override_dh_auto_install:
 	$(MAKE) install PREFIX=/usr DESTDIR="$(CURDIR)/debian/openssh-cable-plugin"
 
 override_dh_auto_test:
 	$(MAKE) check
+
+override_dh_clean:
+	# Cargo verifies crate files, including Cargo.toml.orig, against their checksums.
+	dh_clean -Xvendor/
