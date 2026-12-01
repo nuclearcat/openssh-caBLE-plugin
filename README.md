@@ -8,20 +8,30 @@ Install the plugin on the **Linux computer you SSH from**. It works with the dis
 
 ## Install on Debian or Ubuntu
 
-1. Open the [package builds](https://github.com/nuclearcat/openssh-caBLE-plugin/actions/workflows/packages.yml), select a successful run on `main`, and scroll to **Artifacts**. Sign in to GitHub to download.
+1. Open the [package builds](https://github.com/nuclearcat/openssh-caBLE-plugin/actions/workflows/packages.yml), select a successful run on `main`, and scroll to **Artifacts**. Sign in to GitHub to download. Tagged versions are also published under [Releases](https://github.com/nuclearcat/openssh-caBLE-plugin/releases).
 2. Choose the artifact for your computer and unpack the ZIP. For example, Ubuntu 26.04 on an Intel or AMD 64-bit laptop uses `ubuntu-26.04-amd64`.
-3. In the extracted directory, install the package and check that OpenSSH can find the provider:
+3. In the extracted directory, check that the files are intact and were built by this repository’s workflow. The second command needs the [GitHub CLI](https://cli.github.com/):
+
+   ```sh
+   sha256sum --check --ignore-missing SHA256SUMS*
+   gh attestation verify ./openssh-cable-plugin_*.deb --repo nuclearcat/openssh-caBLE-plugin
+   ```
+
+4. Install the package and check that OpenSSH can find the provider:
 
    ```sh
    sudo apt install ./openssh-cable-plugin_*.deb
    ssh-phone setup
    ```
 
-Packages are built for Debian Bookworm and Trixie, and Ubuntu 22.04, 24.04, 26.04, and 26.10. Each artifact contains a `.deb` and its matching source archive.
+Packages are built for Debian Bookworm and Trixie, and Ubuntu 22.04, 24.04, 26.04, and 26.10. Each artifact contains a `.deb`, its matching source archive, and their checksums. Only builds of `main` and of version tags are offered for download. Pull requests are built and tested, and their packages are discarded.
 
 ## Enroll once, then connect
 
 Use a local interactive terminal. Enable Bluetooth on the computer and phone, keep them near each other, and give both devices network access. The computer needs BlueZ running. The phone needs a passkey authenticator that supports cross-device authentication.
+
+> [!WARNING]
+> **Keep the enrollment QR code private.** The QR code is the only thing that ties the new key to your phone. Anyone who captures it, for example over a screen share, a recording, or your shoulder, can scan it first and enroll their own phone. The `.pub` file would then hold their key. Before you copy the `.pub` file to any server, confirm that your own phone asked you to create the passkey and reported success. If it did not, delete both identity files and enroll again.
 
 **1. Create your key.** Run this as your normal user, scan the QR code with your phone, and approve credential creation:
 

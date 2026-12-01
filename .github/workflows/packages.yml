@@ -1,6 +1,11 @@
 name: Build and test packages
 
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -10,6 +15,15 @@ jobs:
     name: ${{ matrix.target }} / amd64
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    permissions:
+      contents: read
+      # Build provenance. GitHub withholds both from pull requests from forks.
+      id-token: write
+      attestations: write
+    env:
+      # Pull requests and other branches are built and tested only. Their
+      # packages are never offered for download beside the trusted ones.
+      PUBLISH: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
     strategy:
       fail-fast: false
       matrix:
@@ -26,17 +40,53 @@ jobs:
           persist-credentials: false
       - name: Build package and run OpenSSH enrollment and signing tests
         run: ./build.sh "${{ matrix.target }}"
-      - name: Check deliverables
+      - name: Check deliverables and record checksums
         working-directory: dist/${{ matrix.target }}
         run: |
           dpkg-deb --info ./openssh-cable-plugin_*_amd64.deb
           tar -tzf openssh-cable-plugin-source.tar.gz openssh-cable-plugin/LICENSE
+          mv openssh-cable-plugin-source.tar.gz "openssh-cable-plugin-source-${{ matrix.target }}.tar.gz"
+          sha256sum -- *.deb *.tar.gz > "SHA256SUMS-${{ matrix.target }}"
+          cat "SHA256SUMS-${{ matrix.target }}"
+      - name: Attest build provenance
+        if: env.PUBLISH == 'true'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: dist/${{ matrix.target }}/SHA256SUMS-${{ matrix.target }}
       - name: Upload package and corresponding source
+        if: env.PUBLISH == 'true'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: ${{ matrix.target }}-amd64
           path: |
             dist/${{ matrix.target }}/*.deb
-            dist/${{ matrix.target }}/openssh-cable-plugin-source.tar.gz
+            dist/${{ matrix.target }}/*.tar.gz
+            dist/${{ matrix.target }}/SHA256SUMS-*
           if-no-files-found: error
           compression-level: 0
+
+  release:
+    name: Publish release
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: release
+          merge-multiple: true
+      - name: Verify checksums and create the release
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cat SHA256SUMS-* > SHA256SUMS
+          rm SHA256SUMS-*
+          sha256sum --check --strict SHA256SUMS
+          gh release create "$TAG" --verify-tag --generate-notes --title "$TAG" \
+            ./*.deb ./*.tar.gz SHA256SUMS

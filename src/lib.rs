@@ -9,6 +9,7 @@ use std::fs::File;
 use std::io::{Read, Seek, Write};
 use std::os::fd::FromRawFd;
 use std::os::unix::ffi::OsStrExt;
+use std::os::unix::process::CommandExt;
 use std::path::Path;
 use std::process::{Command, Stdio};
 use std::{mem, ptr, slice};
@@ -136,9 +137,22 @@ fn exchange(request: &[u8]) -> Result<Value, Error> {
     input.write_all(request)?;
     input.rewind()?;
     let transport = path.with_file_name("ssh-phone-transport");
-    let result = Command::new(&transport)
-        .stdin(Stdio::from(input))
-        .stderr(Stdio::inherit())
+    let mut command = Command::new(&transport);
+    command.stdin(Stdio::from(input)).stderr(Stdio::inherit());
+    // ssh-sk-helper keeps its protocol pipe to ssh on inheritable descriptors.
+    // Keep them out of the networked helper. Older kernels ignore the request.
+    unsafe {
+        command.pre_exec(|| {
+            libc::syscall(
+                libc::SYS_close_range,
+                3 as libc::c_uint,
+                libc::c_uint::MAX,
+                libc::CLOSE_RANGE_CLOEXEC,
+            );
+            Ok(())
+        });
+    }
+    let result = command
         .output()
         .map_err(|e| format!("cannot run {}: {e}", transport.display()))?;
     if !result.status.success() {
